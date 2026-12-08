@@ -1,0 +1,35 @@
+name: Build LocationMock
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Arrange files
+        run: |
+          mkdir -p Sources/LocationMock
+          for f in LocationProviders LocationService DebugLocationView; do
+            if [ -f "$f.swift" ]; then mv "$f.swift" Sources/LocationMock/; fi
+          done
+
+      - name: Build
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Package outputs
+        run: |
+          zip -r LocationMock.xcframework.zip LocationMock.xcframework
+          cp build/iOS.xcarchive/Products/Library/Frameworks/LocationMock.framework/LocationMock LocationMock.dylib || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocationMock
+          path: |
+            LocationMock.xcframework.zip
+            LocationMock.dylib
